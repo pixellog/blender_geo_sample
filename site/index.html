@@ -1,0 +1,217 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>흙막이 굴착 3D 시각화</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 기술 검토용 자료 (발주처·강의)
+   IDEA 지반조사 보고서의 도면 표제란 + 시공단계도 시트
+   PICTURE 굴착 애니메이션 동영상, 단계 버튼으로 해당 시점 재생
+   COLOUR 흰 바탕, 먹색, 코발트 표제 띠, 지층 색상(모델과 동일)
+   TYPE Space Grotesk(숫자·영문) + IBM Plex Sans KR(본문)
+   LAYOUT 노트북: 동영상 2/3 + 제원표 1/3, 그 아래 단계 6칸 / 폰: 세로 쌓기 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf7);--sub:light-dark(#4a5066,#a3abc2);--line:light-dark(#d5dbec,#263049);--zone:light-dark(#eef2ff,#121a30);--cobalt:#1240e0;--cobalt-ink:light-dark(#1240e0,#7d9bff);--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;margin:0}
+.num,.mono{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--cobalt);color:var(--on);padding-block:22px 20px}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.strip p{margin:6px 0 0;opacity:.88;font-size:15px}
+.titleblock{display:grid;grid-template-columns:repeat(3,auto);gap:2px 20px;font-size:13px;border-left:1px solid rgba(255,255,255,.4);padding-left:16px}
+.titleblock dt{opacity:.75}.titleblock dd{margin:0;font-weight:500}
+.top{padding-top:28px}
+.first{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.player{background:#0b0d14;border:1px solid var(--line)}
+.player video{display:block;width:100%;aspect-ratio:16/10;background:#0b0d14}
+.stagebar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid #263049}
+.stagebar button{all:unset;cursor:pointer;padding:10px 8px;color:#a3abc2;font-size:13px;line-height:1.3;border-right:1px solid #263049;min-height:44px;position:relative}
+.stagebar button:last-child{border-right:0}
+.stagebar button b{display:block;font-family:"Space Grotesk",sans-serif;color:#e8ecf7;font-weight:600}
+.stagebar button[aria-current=true]{background:var(--cobalt);color:#dfe6ff}
+.stagebar button:focus-visible{outline:2px solid #7d9bff;outline-offset:-2px}
+.stagebar button:hover{background:#18223f}
+.stagebar button[aria-current=true]:hover{background:var(--cobalt)}
+.prog{height:3px;background:#263049}.prog i{display:block;height:100%;width:0;background:#7d9bff}
+.spec{border:1px solid var(--line)}
+.spec h2,.panel h2{font-size:15px;margin:0;padding:10px 14px;background:var(--zone);border-bottom:1px solid var(--line);font-weight:700}
+.spec table{width:100%;border-collapse:collapse;font-size:14px}
+.spec td{padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.spec td:last-child{text-align:right;white-space:nowrap;font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;font-weight:500}
+.spec tr:last-child td{border-bottom:0}
+.now{padding:12px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+.now strong{display:block;color:var(--ink);font-size:16px}
+h2.sec{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--sub);margin:0 0 20px;max-width:70ch}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{margin:0;border:1px solid var(--line);background:var(--bg)}
+.card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;cursor:pointer}
+.card figcaption{padding:10px 12px 12px;font-size:14px;border-top:1px solid var(--line)}
+.card figcaption b{font-family:"Space Grotesk",sans-serif;color:var(--cobalt-ink);margin-right:8px}
+.card figcaption span{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.zone{background:var(--zone)}
+.model{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.model img{display:block;width:100%;border:1px solid var(--line);background:#fff}
+.panel{border:1px solid var(--line);background:var(--bg);margin-bottom:20px}
+.panel:last-child{margin-bottom:0}
+.scroll{overflow-x:auto}
+.panel table{width:100%;border-collapse:collapse;font-size:14px}
+.panel th,.panel td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.panel th{font-weight:500;color:var(--sub);font-size:13px}
+.panel th:first-child,.panel td:first-child{text-align:left}
+.panel tr:last-child td{border-bottom:0}
+.sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:8px;border:1px solid rgba(0,0,0,.15)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.cols h3{font-size:17px;margin:0 0 6px}
+.cols p{margin:0;color:var(--sub);font-size:15px}
+.cols code{font-family:"Space Grotesk",monospace;font-size:14px;background:var(--zone);padding:1px 5px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
+@media(max-width:900px){.first,.model{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.titleblock{border-left:0;padding-left:0}}
+@media(max-width:600px){.stagebar{grid-template-columns:repeat(3,minmax(0,1fr))}.stagebar button:nth-child(3){border-right:0}.stagebar button:nth-child(-n+3){border-bottom:1px solid #263049}.stages{gap:12px}.panel th,.panel td{padding:6px 6px}}
+@media(max-width:420px){.stages{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="band strip">
+  <div class="wrap">
+    <div>
+      <h1>흙막이 굴착 3D 시각화</h1>
+      <p>시추 자료 5공으로 만든 지층 모델에서 벽체 시공부터 최종 굴착까지 6단계를 Blender로 재현</p>
+    </div>
+    <dl class="titleblock">
+      <dt>도구</dt><dt>렌더</dt><dt>길이</dt>
+      <dd class="num">Blender 5.3</dd><dd class="num">Cycles</dd><dd class="num">16.3 s</dd>
+    </dl>
+  </div>
+</header>
+
+<main>
+  <section class="band top">
+    <div class="wrap first">
+      <div class="player">
+        <video id="vid" src="excavation.mp4" poster="img/poster.jpg" controls muted playsinline preload="metadata"></video>
+        <div class="prog"><i id="bar"></i></div>
+        <div class="stagebar" id="stagebar"></div>
+      </div>
+      <aside class="spec">
+        <h2>굴착 제원</h2>
+        <table>
+          <tr><td>굴착 평면</td><td>25.0 × 20.0 m</td></tr>
+          <tr><td>최종 굴착 심도</td><td>GL−12.0 m</td></tr>
+          <tr><td>흙막이벽 (두께 / 근입 하단)</td><td>0.8 m / GL−17.0 m</td></tr>
+          <tr><td>근입 깊이</td><td>5.0 m</td></tr>
+          <tr><td>버팀보 단수 / 수평 간격</td><td>3단 / 5.0 m</td></tr>
+          <tr><td>버팀보 설치 심도</td><td>GL−1.5, −5.0, −8.5 m</td></tr>
+          <tr><td>굴착부 지반고 (평균)</td><td>EL. 6.69 m</td></tr>
+          <tr><td>지하수위</td><td>EL. 3.0 m</td></tr>
+        </table>
+        <div class="now" aria-live="polite"><span>현재 단계</span><strong id="nowTitle">STAGE 0 원지반</strong><span id="nowDesc">굴착 전 지층 상태</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:8px">
+    <div class="wrap">
+      <h2 class="sec">시공 단계도</h2>
+      <p class="lead">각 단계 마지막 장면입니다. 그림을 누르면 위 동영상이 그 단계부터 재생됩니다.</p>
+      <div class="stages" id="stages"></div>
+    </div>
+  </section>
+
+  <section class="band zone">
+    <div class="wrap model">
+      <div>
+        <h2 class="sec">지층 모델은 시추공 5개를 역거리 가중(IDW)으로 보간해 만들었습니다</h2>
+        <p class="lead">한쪽 모서리를 잘라 내부 단면과 지하수위(파란 선)가 보이게 했습니다. BH-3은 지층 색 기둥으로 표시했습니다.</p>
+        <img src="img/model.jpg" alt="시추공 5개와 5개 지층으로 구성된 3D 지층 모델, 모서리 절개 단면">
+      </div>
+      <div>
+        <div class="panel">
+          <h2>지층 구성</h2>
+          <div class="scroll"><table id="layers"></table></div>
+        </div>
+        <div class="panel">
+          <h2>시추 자료 (층 하단 심도, GL−m)</h2>
+          <div class="scroll"><table id="bh"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">만든 방법</h2>
+      <p class="lead">모델링을 손으로 하지 않고 Python 스크립트 하나로 자동 생성합니다. 입력 데이터만 바꾸면 다른 현장에도 그대로 쓸 수 있습니다.</p>
+      <div class="cols">
+        <div><h3>1. 지층면 보간</h3><p>시추공별 층 하단 심도를 2 m 격자에 IDW로 보간하고, 아래 경계면이 위 경계면보다 높아지지 않게 보정한 뒤 층마다 닫힌 솔리드를 만듭니다.</p></div>
+        <div><h3>2. 굴착 표현</h3><p>굴착 범위 크기의 상자를 Boolean(차집합)으로 지층에서 빼고, 상자 바닥을 단계 심도까지 키프레임으로 내립니다. 벽체는 위에서 아래로 근입되고 버팀보는 위에서 내려와 거치됩니다.</p></div>
+        <div><h3>3. 파일</h3><p><code>geo_excavation_animation.py</code> 스크립트, <code>geo_excavation.blend</code> 모델 파일. Blender의 Scripting 탭에서 실행하고 Ctrl+F12로 고화질 동영상을 렌더링합니다.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band" style="padding-block:20px">
+  <div class="wrap"><span>시추 자료와 굴착 제원은 시연용 가상 데이터입니다.</span><span>미리보기 동영상 960 × 600, 12 fps</span></div>
+</footer>
+
+<script>
+{
+  const STAGES = [
+    {t:0,   n:"STAGE 0", h:"원지반", d:"굴착 전 지층 상태"},
+    {t:1.0, n:"STAGE 1", h:"흙막이벽 시공", d:"벽체 근입 GL−17.0 m"},
+    {t:3.5, n:"STAGE 2", h:"1차 굴착", d:"GL−2.5 m, 1단 버팀보 GL−1.5 m"},
+    {t:6.5, n:"STAGE 3", h:"2차 굴착", d:"GL−6.0 m, 2단 버팀보 GL−5.0 m"},
+    {t:9.5, n:"STAGE 4", h:"3차 굴착", d:"GL−9.5 m, 3단 버팀보 GL−8.5 m"},
+    {t:12.5,n:"STAGE 5", h:"최종 굴착", d:"GL−12.0 m 도달"}
+  ];
+  const LAYERS = [
+    ["매립층","Fill","#a49a90"],["퇴적층","Clay","#a1ab98"],["풍화토","Weathered soil","#d2b48f"],
+    ["풍화암","Weathered rock","#e1d4bc"],["연암","Soft rock","#a3aab8"]
+  ];
+  const BH = [
+    ["BH-1",15,45,8.0,[2.0,6.0,12.0,18.0]],["BH-2",50,50,7.0,[1.5,8.0,13.0,20.0]],
+    ["BH-3",80,15,5.5,[2.5,10.0,16.0,22.0]],["BH-4",20,10,6.5,[2.0,7.0,14.0,19.0]],
+    ["BH-5",85,50,6.0,[3.0,9.0,15.0,24.0]]
+  ];
+  const vid = document.getElementById("vid");
+  const bar = document.getElementById("bar");
+  const sb = document.getElementById("stagebar");
+  sb.innerHTML = STAGES.map((s,i)=>`<button type="button" data-i="${i}"><b>${s.n.replace("STAGE ","S")}</b>${s.h}</button>`).join("");
+  document.getElementById("stages").innerHTML = STAGES.map((s,i)=>`<figure class="card"><img src="img/stage${i}.jpg" alt="${s.n} ${s.h}" data-i="${i}" loading="lazy"><figcaption><b>${s.n}</b>${s.h}<span>${s.d}</span></figcaption></figure>`).join("");
+  document.getElementById("layers").innerHTML = "<tr><th>지층</th><th>영문 라벨</th></tr>" + LAYERS.map(l=>`<tr><td><span class="sw" style="background:${l[2]}"></span>${l[0]}</td><td>${l[1]}</td></tr>`).join("") + `<tr><td>모델 하단</td><td class="num">EL. −25.0 m</td></tr>`;
+  document.getElementById("bh").innerHTML = "<tr><th>공번</th><th>EL.</th><th>매립</th><th>퇴적</th><th>풍화토</th><th>풍화암</th></tr>" +
+    BH.map(b=>`<tr><td>${b[0]}</td><td class="num">${b[3].toFixed(1)}</td>${b[4].map(d=>`<td class="num">${d.toFixed(1)}</td>`).join("")}</tr>`).join("");
+
+  const btns = [...sb.querySelectorAll("button")];
+  const nowT = document.getElementById("nowTitle"), nowD = document.getElementById("nowDesc");
+  let cur = -1;
+  function mark(){
+    const t = vid.currentTime || 0;
+    let i = 0; STAGES.forEach((s,k)=>{ if (t >= s.t - 0.05) i = k; });
+    if (vid.duration) bar.style.width = (100 * t / vid.duration) + "%";
+    if (i === cur) return; cur = i;
+    btns.forEach((b,k)=>b.setAttribute("aria-current", k===i ? "true" : "false"));
+    nowT.textContent = STAGES[i].n + " " + STAGES[i].h; nowD.textContent = STAGES[i].d;
+  }
+  function go(i){
+    vid.currentTime = STAGES[i].t + 0.01;
+    const p = vid.play(); if (p && p.catch) p.catch(()=>{});
+    mark();
+  }
+  sb.addEventListener("click", e=>{ const b = e.target.closest("button"); if (b) go(+b.dataset.i); });
+  document.getElementById("stages").addEventListener("click", e=>{
+    const im = e.target.closest("img[data-i]"); if (!im) return;
+    go(+im.dataset.i); vid.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+  vid.addEventListener("timeupdate", mark);
+  vid.addEventListener("seeked", mark);
+  mark();
+}
+</script>

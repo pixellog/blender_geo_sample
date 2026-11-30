@@ -1,0 +1,6 @@
+# 웹페이지(site/)와 안내 파일만 저장소에 올리고 나머지는 모두 제외
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/site/
